@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>ASMPT RC Durian Collection</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- HEADER -->
+<div class="header">
+
+  <div class="logoArea">
+
+    <!-- REAL LOGO FROM YOUR UPLOADED FILE -->
+    <img class="logo" src="logo.png">
+
+    <div>
+      <h1>ASMPT RC</h1>
+      <h2>Durian Collection System</h2>
+    </div>
+
+  </div>
+
+  <div class="online">
+    🟢 LIVE
+  </div>
+
+</div>
+
+<!-- SUMMARY -->
+<div class="summary">
+
+  <div class="summaryCard">
+    <span>Total Registered</span>
+    <h2 id="totalCollected">0</h2>
+  </div>
+
+  <div class="summaryCard">
+    <span>Duplicate</span>
+    <h2 id="duplicateCount">0</h2>
+  </div>
+
+</div>
+
+<!-- INPUT -->
+<div class="card">
+
+  <h3>Scan Badge</h3>
+
+  <div class="mode">
+    <label>
+      <input type="radio" name="mode" value="scanner" checked>
+      Scanner Mode
+    </label>
+
+    <label>
+      <input type="radio" name="mode" value="manual">
+      Manual Mode
+    </label>
+  </div>
+
+  <form id="registerForm">
+    <input
+      type="text"
+      id="badgeInput"
+      placeholder="Scan or enter badge number"
+      autocomplete="off"
+      autofocus
+    />
+
+    <button type="submit">REGISTER</button>
+  </form>
+
+</div>
+
+<!-- STATUS -->
+<div id="statusCard" class="status success">
+
+  <div class="statusIcon">✔</div>
+
+  <div>
+    <div id="statusTitle">Ready</div>
+    <div id="statusMessage">Waiting for scan...</div>
+  </div>
+
+</div>
+
+<!-- RECENT -->
+<div class="card">
+
+  <h3>Recent Collection</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Time</th>
+        <th>Badge</th>
+      </tr>
+    </thead>
+
+    <tbody id="recentTable">
+      <tr>
+        <td colspan="2">No records yet</td>
+      </tr>
+    </tbody>
+  </table>
+
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  ASMPT RC Smart Registration System
+</div>
+
+</div>
+
+<!-- SCRIPT -->
+<script>
+const API_URL = "https://script.google.com/macros/s/AKfycbzWxawzC-lCfjycDB4sn3CiNrf2IjEsd0_phxIq-ZCJcl9rascs9Zh1Wekl057HA0e5/exec";
+
+let totalCollected = 0;
+let duplicateCount = 0;
+let recentList = [];
+
+const badgeInput = document.getElementById("badgeInput");
+const registerForm = document.getElementById("registerForm");
+
+const totalCollectedEl = document.getElementById("totalCollected");
+const duplicateCountEl = document.getElementById("duplicateCount");
+
+const statusTitle = document.getElementById("statusTitle");
+const statusMessage = document.getElementById("statusMessage");
+const statusCard = document.getElementById("statusCard");
+
+const recentTable = document.getElementById("recentTable");
+
+/* keep focus for scanner */
+setInterval(() => {
+  badgeInput.focus();
+}, 800);
+
+/* submit */
+registerForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const badge = badgeInput.value.trim();
+  if (!badge) return;
+
+  badgeInput.value = "";
+
+  showStatus("Checking...", "Processing badge", "success");
+
+  try {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "text/plain"
+      },
+      body: JSON.stringify({ badge })
+    });
+
+    const data = await res.json();
+
+    if (data.status === "duplicate") {
+      duplicateCount++;
+      duplicateCountEl.innerText = duplicateCount;
+      showStatus("DUPLICATE", `Badge ${badge} already collected`, "error");
+      return;
+    }
+
+    if (data.status === "success") {
+      totalCollected++;
+      totalCollectedEl.innerText = totalCollected;
+
+      showStatus("SUCCESS", `Badge ${badge} registered`, "success");
+
+      addRecent(badge);
+    }
+
+  } catch (err) {
+    showStatus("ERROR", "Server not reachable", "error");
+  }
+});
+
+/* status UI */
+function showStatus(title, msg, type) {
+  statusTitle.innerText = title;
+  statusMessage.innerText = msg;
+  statusCard.className = "status " + type;
+
+  setTimeout(() => {
+    statusTitle.innerText = "Ready";
+    statusMessage.innerText = "Waiting for scan...";
+    statusCard.className = "status success";
+  }, 2000);
+}
+
+/* recent */
+function addRecent(badge) {
+  const time = new Date().toLocaleTimeString();
+
+  recentList.unshift({ badge, time });
+
+  if (recentList.length > 10) recentList.pop();
+
+  renderRecent();
+}
+
+function renderRecent() {
+  recentTable.innerHTML = "";
+
+  if (recentList.length === 0) {
+    recentTable.innerHTML = `
+      <tr><td colspan="2">No records yet</td></tr>
+    `;
+    return;
+  }
+
+  recentList.forEach(r => {
+    recentTable.innerHTML += `
+      <tr>
+        <td>${r.time}</td>
+        <td>${r.badge}</td>
+      </tr>
+    `;
+  });
+}
+</script>
+
+</body>
+</html>
